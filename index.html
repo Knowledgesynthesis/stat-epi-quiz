@@ -21,7 +21,8 @@ html,body{height:100%}
 body{
   margin:0;
   font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Helvetica,Arial,"Apple Color Emoji","Segoe UI Emoji";
-  background: radial-gradient(1200px 800px at 10% 0%, #1e293b 0%, #0b1220 50%, #05080f 100%), var(--bg);
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 25%, #0b1220 50%, #05080f 100%);
+  background-attachment: fixed;
   color:var(--text);
 }
 .container{max-width:980px;margin:32px auto 80px;padding:0 16px;}
@@ -42,7 +43,7 @@ h1{
   box-shadow: 0 10px 30px rgba(0,0,0,.25);
   min-height: 260px;
 }
-.stem{font-size: clamp(14px, 2.2vw, 18px); line-height:1.5; margin-bottom:14px; color:#f3f4f6; white-space:pre-wrap}
+.stem{font-size: var(--font-size-stem, clamp(14px, 2.2vw, 18px)); line-height:1.5; margin-bottom:14px; color:#f3f4f6; white-space:pre-wrap}
 .options{display:grid; gap:10px; margin-bottom:8px;}
 .option{
   display:flex; align-items:stretch; gap:10px;
@@ -58,7 +59,7 @@ h1{
   font-weight:800; border:1px solid var(--border);
   background:#0b1220; color:#cbd5e1;
 }
-.option .text{flex:1; padding:6px 2px; color:#e5e7eb}
+.option .text{flex:1; padding:6px 2px; color:#e5e7eb; font-size: var(--font-size-options, 16px);}
 .option input{display:none}
 .option.selected{border-color:#3b82f6}
 .option.correct{border-color:var(--correct); background: rgba(16,185,129,.08);}
@@ -69,6 +70,9 @@ h1{
 
 .navbar{
   display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:14px;
+}
+.font-controls{
+  display:flex; gap:6px;
 }
 .navbtn{
   display:inline-flex; align-items:center; gap:10px;
@@ -94,6 +98,10 @@ h1{
         <div class="counter" id="counter"></div>
       </div>
       <div class="navbar">
+        <div class="font-controls">
+          <button id="font-decrease" class="navbtn" title="Decrease font size">A-</button>
+          <button id="font-increase" class="navbtn" title="Increase font size">A+</button>
+        </div>
         <button id="prev" class="navbtn" title="Previous (←)"><span class="icon">←</span> Prev</button>
         <button id="next" class="navbtn" title="Next (→)">Next <span class="icon">→</span></button>
       </div>
@@ -392,10 +400,29 @@ The researcher plans to contact potential participants to explain the purpose of
   const slides = Array.from(document.querySelectorAll('.slide'));
   const prevBtn = document.getElementById('prev');
   const nextBtn = document.getElementById('next');
+  const fontDecreaseBtn = document.getElementById('font-decrease');
+  const fontIncreaseBtn = document.getElementById('font-increase');
   const total = slides.length;
   const counter = document.getElementById('counter');
   const bar = document.getElementById('bar');
   let idx = 0;
+
+  // Font size management - 5 levels with current as middle (index 2)
+  const fontSizes = {
+    stem: ['clamp(14px, 2.2vw, 18px)', '20px', '24px', '28px', '32px'],
+    options: ['16px', '18px', '20px', '24px', '28px']
+  };
+  let currentFontIndex = 0; // Start with current size (first option)
+
+  function updateFontSize() {
+    const root = document.documentElement;
+    root.style.setProperty('--font-size-stem', fontSizes.stem[currentFontIndex]);
+    root.style.setProperty('--font-size-options', fontSizes.options[currentFontIndex]);
+    
+    // Update button states
+    fontDecreaseBtn.disabled = (currentFontIndex === 0);
+    fontIncreaseBtn.disabled = (currentFontIndex === fontSizes.stem.length - 1);
+  }
 
   function setProgress(){
     const pct = total ? Math.round(((idx+1)/total)*100) : 0;
@@ -445,6 +472,21 @@ The researcher plans to contact potential participants to explain the purpose of
   prevBtn.addEventListener('click', () => show(idx-1));
   nextBtn.addEventListener('click', () => show(idx+1));
 
+  // Font size controls
+  fontDecreaseBtn.addEventListener('click', () => {
+    if (currentFontIndex > 0) {
+      currentFontIndex--;
+      updateFontSize();
+    }
+  });
+
+  fontIncreaseBtn.addEventListener('click', () => {
+    if (currentFontIndex < fontSizes.stem.length - 1) {
+      currentFontIndex++;
+      updateFontSize();
+    }
+  });
+
   // Keyboard navigation: Left/Right to move; 1-5 to select options A-E
   document.addEventListener('keydown', (e) => {
     const activeSlide = slides[idx];
@@ -461,6 +503,7 @@ The researcher plans to contact potential participants to explain the purpose of
   });
 
   // Initialize
+  updateFontSize();
   show(0);
 })();
 </script>
